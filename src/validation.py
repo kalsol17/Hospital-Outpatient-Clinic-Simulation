@@ -94,6 +94,22 @@ def run_verification_suite(
     return pd.DataFrame(checks)
 
 
+def format_verification_summary(ver_df: pd.DataFrame) -> str:
+    """Format verification suite results as a compact multi-line status report."""
+    lines = []
+    for _, row in ver_df.iterrows():
+        badge = "PASS" if bool(row["passed"]) else "FAIL"
+        lines.append(f"[{badge}] {row['check']}: {row['observed']}")
+    return "\n".join(lines)
+
+
+def _relative_error_pct(observed: float, simulated: float) -> float:
+    """Compute absolute percentage error relative to `observed`, guarding against zero."""
+    if abs(observed) <= 1e-12:
+        return 0.0 if abs(simulated) <= 1e-12 else 100.0
+    return abs(simulated - observed) / abs(observed) * 100.0
+
+
 def run_empirical_validation(
     raw_obs_df: pd.DataFrame,
     rep_df: pd.DataFrame,
@@ -106,6 +122,8 @@ def run_empirical_validation(
     - Daily outpatient throughput
     - Total per-patient processing time
     """
+    if tolerance_pct <= 0:
+        raise ValueError(f"tolerance_pct must be > 0, got {tolerance_pct}")
     s0_df = rep_df[rep_df["scenario"] == "S0"]
     op_obs = raw_obs_df[raw_obs_df["patient_type"] == "OP"]
 
@@ -124,7 +142,7 @@ def run_empirical_validation(
         sim_rep_means = s0_df[sim_col].to_numpy(dtype=float)
         obs_mean = float(np.mean(obs_vals))
         sim_mean = float(np.mean(sim_rep_means))
-        rel_err = abs(sim_mean - obs_mean) / obs_mean * 100.0
+        rel_err = _relative_error_pct(obs_mean, sim_mean)
         # 1-sample t-test of 30 replication means against empirical sample mean
         t_stat, p_val = stats.ttest_1samp(sim_rep_means, popmean=obs_mean)
         rows.append({
@@ -147,7 +165,7 @@ def run_empirical_validation(
     # Note: active Mon-Sat days in 166 post-warmup days vs all calendar days: compare per clinic day (6/7)
     sim_per_clinic_day = sim_daily_means * (7.0 / 6.0)
     sim_d_mean = float(np.mean(sim_per_clinic_day))
-    rel_err_tp = abs(sim_d_mean - obs_daily_mean) / obs_daily_mean * 100.0
+    rel_err_tp = _relative_error_pct(obs_daily_mean, sim_d_mean)
     t_tp, p_tp = stats.ttest_1samp(sim_per_clinic_day, popmean=obs_daily_mean)
     rows.append({
         "metric": "Daily Outpatient Throughput (patients/clinic-day)",

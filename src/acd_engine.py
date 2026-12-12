@@ -52,6 +52,10 @@ class ShiftCalendar:
         tod = t_min % MINUTES_PER_DAY
         return any(w.start_min <= tod < w.end_min for w in self.windows)
 
+    def daily_shift_minutes(self) -> int:
+        """Return total scheduled minutes per active day across all shift windows."""
+        return sum(w.end_min - w.start_min for w in self.windows)
+
 
 @dataclass
 class ResourceUnit:
@@ -153,6 +157,15 @@ class ResourcePool:
             if u.on_shift:
                 u.on_shift_since = now
 
+    def summary(self) -> Dict[str, float]:
+        """Return a snapshot of current resource pool counts and cumulative utilization."""
+        return {
+            "on_shift": float(self.n_on_shift()),
+            "busy": float(self.n_busy()),
+            "idle": float(self.n_idle()),
+            "utilization": self.utilization(),
+        }
+
 
 class QueueNode:
     """Dead state (buffer/queue) holding waiting transient entities."""
@@ -182,6 +195,10 @@ class QueueNode:
 
     def __len__(self) -> int:
         return len(self.items)
+
+    def is_empty(self) -> bool:
+        """Return True when no entities are currently waiting in this queue."""
+        return len(self.items) == 0
 
     def reset_stats(self, now: float) -> None:
         self.area_length = 0.0
@@ -251,6 +268,12 @@ class ACDSimulator:
         warmup_minutes: float,
         rng_manager: CRNStreamManager,
     ) -> None:
+        if horizon_minutes <= 0:
+            raise ValueError(f"horizon_minutes must be > 0, got {horizon_minutes}")
+        if not (0 <= warmup_minutes <= horizon_minutes):
+            raise ValueError(
+                f"warmup_minutes ({warmup_minutes}) must lie in [0, horizon_minutes ({horizon_minutes})]"
+            )
         self.horizon = horizon_minutes
         self.warmup = warmup_minutes
         self.rng = rng_manager

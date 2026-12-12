@@ -98,6 +98,13 @@ class FitResult:
     sample_mean: float
     sample_std: float
 
+    def summary_line(self) -> str:
+        """Return a concise one-line summary of the fitted distribution and GoF metrics."""
+        return (
+            f"{self.service}: {self.best_dist} (n={self.sample_size}, "
+            f"mean={self.sample_mean:.2f}m, KS p={self.ks_pvalue:.3f}, AIC={self.aic:.1f})"
+        )
+
 
 def generate_observational_dataset(
     output_csv: Path,
@@ -108,6 +115,8 @@ def generate_observational_dataset(
     Generate a clean, non-personal observational dataset of clinic timings
     and arrival counts over `n_days` operating days for input modeling.
     """
+    if n_days <= 0:
+        raise ValueError(f"n_days must be >= 1, got {n_days}")
     rng = np.random.default_rng(seed)
     rows: List[dict] = []
 
@@ -288,6 +297,8 @@ def fit_all_services(df: pd.DataFrame) -> Tuple[Dict[str, FitResult], Dict[int, 
 
     # Estimate hourly arrival rates from observed data
     n_days = int(df["obs_day"].nunique())
+    if n_days <= 0:
+        raise ValueError("Input dataframe must contain at least one observation day.")
     op_df = df[df["patient_type"] == "OP"]
     ip_df = df[df["patient_type"] == "IP"]
 
@@ -479,6 +490,18 @@ def save_fitted_parameters(
     }
     output_json.parent.mkdir(parents=True, exist_ok=True)
     output_json.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+
+
+def validate_arrival_rates(hourly_rates: Dict[int, float]) -> Dict[int, float]:
+    """Validate that hourly arrival rates map hours [0, 23] to non-negative rates."""
+    cleaned: Dict[int, float] = {}
+    for hour, rate in hourly_rates.items():
+        if not (0 <= int(hour) <= 23):
+            raise ValueError(f"Hour must be in 0..23, got {hour}")
+        if float(rate) < 0:
+            raise ValueError(f"Arrival rate for hour {hour} cannot be negative: {rate}")
+        cleaned[int(hour)] = float(rate)
+    return cleaned
 
 
 def sample_fitted_variate(fit: FitResult, rng: np.random.Generator) -> float:

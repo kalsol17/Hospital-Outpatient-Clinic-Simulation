@@ -1,10 +1,14 @@
 """Unit tests for the Three-Phase ACD Simulation Engine and Shift Calendars."""
 
+import pytest
+
 from src.acd_engine import (
     ACDSimulator,
     CRNStreamManager,
     ConditionalActivity,
     MINUTES_PER_DAY,
+    QueueNode,
+    ResourcePool,
     ResourceUnit,
     ShiftCalendar,
     ShiftWindow,
@@ -50,3 +54,29 @@ def test_crn_streams_independent_and_deterministic():
     m2 = CRNStreamManager(123, ["a", "b"])
     assert m1.get("a").random() == m2.get("a").random()
     assert m1.get("b").random() == m2.get("b").random()
+
+
+def test_shift_duration_queue_empty_and_pool_summary():
+    cal = ShiftCalendar([ShiftWindow(8 * 60, 12 * 60), ShiftWindow(12 * 60 + 30, 17 * 60)])
+    assert cal.daily_shift_minutes() == 510
+
+    q = QueueNode("q_test")
+    assert q.is_empty()
+    q.push("P1", 0.0)
+    assert not q.is_empty()
+
+    unit = ResourceUnit("u1", "reg", cal)
+    pool = ResourcePool("reg", [unit])
+    unit.start_shift(8 * 60)
+    snap = pool.summary()
+    assert snap["on_shift"] == 1.0
+    assert snap["idle"] == 1.0
+    assert snap["busy"] == 0.0
+
+
+def test_simulator_horizon_and_warmup_validation():
+    rng = CRNStreamManager(1, ["a"])
+    with pytest.raises(ValueError):
+        ACDSimulator(horizon_minutes=0.0, warmup_minutes=0.0, rng_manager=rng)
+    with pytest.raises(ValueError):
+        ACDSimulator(horizon_minutes=100.0, warmup_minutes=150.0, rng_manager=rng)

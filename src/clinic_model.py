@@ -57,6 +57,14 @@ class PatientEntity:
     visits: List[str] = field(default_factory=list)
     departure_time: Optional[float] = None
 
+    def total_wait_time(self) -> float:
+        """Return total queuing wait time (minutes) across all visited stations."""
+        return float(sum(self.wait_times.values()))
+
+    def total_service_time(self) -> float:
+        """Return total active processing time (minutes) across all visited stations."""
+        return float(sum(self.service_times.values()))
+
 
 def _make_standard_calendars(
     n_units: int, open_hour: int = 8, close_hour: int = 17, close_min: int = 0
@@ -111,6 +119,12 @@ class OutpatientClinicACD:
         empirical_samples: Optional[Dict[str, np.ndarray]] = None,
         sampling_mode: str = "fitted",
     ) -> None:
+        if sim_days <= 0:
+            raise ValueError(f"sim_days must be >= 1, got {sim_days}")
+        if not (0 <= warmup_days < sim_days):
+            raise ValueError(f"warmup_days ({warmup_days}) must lie in [0, sim_days ({sim_days}))")
+        if sampling_mode not in {"fitted", "empirical"}:
+            raise ValueError(f"sampling_mode must be 'fitted' or 'empirical', got '{sampling_mode}'")
         self.scenario = scenario
         self.fitted = fitted_services
         self.op_rates = op_hourly_rates
@@ -467,8 +481,8 @@ class OutpatientClinicACD:
             proc_per_service[svc] = float(np.mean(procs)) if procs else 0.0
             visits_per_service[svc] = len(procs)
 
-        total_waits = [sum(p.wait_times.values()) for p in ops]
-        total_procs = [sum(p.service_times.values()) for p in ops]
+        total_waits = [p.total_wait_time() for p in ops]
+        total_procs = [p.total_service_time() for p in ops]
         los_list = [
             (p.departure_time - p.arrival_time)
             for p in ops

@@ -52,6 +52,15 @@ def execute_simulation_pipeline(
     Fit inputs from `raw_df`, verify, run warm-up + scenario replications,
     validate against empirical observations, and write all tables & figures.
     """
+    if n_replications < 1:
+        raise ValueError(f"n_replications must be >= 1, got {n_replications}")
+    if sim_days < 1:
+        raise ValueError(f"sim_days must be >= 1, got {sim_days}")
+    if not (0 <= warmup_days < sim_days):
+        raise ValueError(f"warmup_days ({warmup_days}) must lie in [0, sim_days ({sim_days}))")
+    if sampling_mode not in {"fitted", "empirical"}:
+        raise ValueError(f"sampling_mode must be 'fitted' or 'empirical', got '{sampling_mode}'")
+
     def _notify(msg: str, frac: float) -> None:
         if progress_cb is not None:
             progress_cb(msg, frac)
@@ -90,8 +99,12 @@ def execute_simulation_pipeline(
 
     all_scenarios = build_scenarios()
     if scenario_codes:
-        chosen = list(dict.fromkeys(["S0"] + list(scenario_codes)))
-        scenarios = {k: all_scenarios[k] for k in chosen if k in all_scenarios}
+        normalized_codes = [c.strip().upper() for c in scenario_codes]
+        unknown = [c for c in normalized_codes if c not in all_scenarios]
+        if unknown:
+            raise ValueError(f"Unknown scenario code(s): {unknown}. Valid: {list(all_scenarios.keys())}")
+        chosen = list(dict.fromkeys(["S0"] + normalized_codes))
+        scenarios = {k: all_scenarios[k] for k in chosen}
     else:
         scenarios = all_scenarios
 
