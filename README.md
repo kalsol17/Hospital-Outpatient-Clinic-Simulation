@@ -24,9 +24,9 @@ Rebuilds the observational dataset (or loads your own CSV via `--input`), fits C
 # Simulate your own clinic observations CSV file
 .\.venv\Scripts\python.exe -u run_all.py --input path\to\your_clinic_data.csv
 ```
-*(Optional faster test run with fewer replications/days:)*
+*(Optional faster test run with fewer replications/days or specific scenarios:)*
 ```powershell
-.\.venv\Scripts\python.exe -u run_all.py --input path\to\your_clinic_data.csv --reps 5 --days 60
+.\.venv\Scripts\python.exe -u run_all.py --input path\to\your_clinic_data.csv --reps 5 --days 60 --scenarios S0 S2 S6
 ```
 
 ### Launch the Interactive Streamlit Dashboard
@@ -124,7 +124,7 @@ The Streamlit web application lets you **upload and simulate your own input CSV 
    * Displays `fig6_scenario_wait_comparison.png` and `fig8_intraday_timeseries_and_pareto.png` side by side.
 2. **`🔄 ACD & Shift Model`**
    * Displays the formal ACD diagram (`fig1_acd_architecture.png`) and shift-adjusted resource utilization heatmap (`fig7_resource_utilization.png`).
-   * Provides an interactive **Inspect Scenario Definition** dropdown (`S0`–`S6`) showing each variant's provenance tag and operational/shift rules.
+   * Provides an interactive **Inspect Scenario Definition** dropdown (`S0`–`S6`) showing each variant's provenance tag, scheduled daily doctor hours, daily cost proxy, and operational/shift rules.
 3. **`✅ Input Modeling & Validation`**
    * Shows the automated verification pass/fail table (`verification_checks.csv`).
    * Displays Ch. 3 fitted parameters and KS/$\chi^2$/Anderson–Darling statistics (`input_fitting_gof.csv`) alongside the 6-panel fit chart (`fig2_input_fitting_gof.png`).
@@ -134,7 +134,7 @@ The Streamlit web application lets you **upload and simulate your own input CSV 
    * Before playback, displays an intraday line chart of `q_doctor`, `q_xray_op`, `q_billing`, and `q_pharmacy`.
    * Clicking **`▶ Play Day-45 Clinic Animation`** animates live clinic clock time, per-station queue lengths (`Reg`, `Doctor`, `X-Ray OP/IP`, `Billing`, `Pharmacy/Dressing`, `Express`), and `Busy / On-Shift` resource counts step by step with a progress bar.
 5. **`📋 Service-Level KPIs`**
-   * Provides a multi-select scenario filter over `service_kpis_ci95.csv` to inspect exact 6-month visit counts, mean wait times ± 95% CI, and mean processing times ± 95% CI for every clinic station.
+   * Provides a multi-select scenario filter over `service_kpis_ci95.csv` to inspect exact 6-month visit counts, mean wait times ± 95% CI, and mean processing times ± 95% CI for every clinic station, with a CSV download button (`⬇ Download Filtered Service KPIs CSV`).
 
 *(A project-local `.streamlit/config.toml` is included so Streamlit runs headless on port `8501` without usage-stats prompts.)*
 
