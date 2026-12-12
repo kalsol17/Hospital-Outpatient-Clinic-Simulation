@@ -1,0 +1,29 @@
+                            OLS Regression Results                            
+==============================================================================
+Dep. Variable:     mean_total_wait_op   R-squared:                       0.929
+Model:                            OLS   Adj. R-squared:                  0.924
+Method:                 Least Squares   F-statistic:                     167.8
+Date:                Fri, 11 Dec 2026   Prob (F-statistic):           2.13e-35
+Time:                        20:51:11   Log-Likelihood:                -254.76
+No. Observations:                  70   AIC:                             521.5
+Df Residuals:                      64   BIC:                             535.0
+Df Model:                           5                                         
+Covariance Type:            nonrobust                                         
+====================================================================================
+                       coef    std err          t      P>|t|      [0.025      0.975]
+------------------------------------------------------------------------------------
+const              348.3895     12.023     28.976      0.000     324.370     372.409
+doctor_hours       -16.0217      0.840    -19.083      0.000     -17.699     -14.344
+has_express        -30.0037     11.389     -2.635      0.011     -52.755      -7.252
+has_direct_dress     0.5227      4.247      0.123      0.902      -7.961       9.006
+has_sep_bill       -10.7667      4.247     -2.535      0.014     -19.250      -2.283
+has_quiet_xray     -13.1849      4.247     -3.105      0.003     -21.668      -4.701
+==============================================================================
+Omnibus:                        3.794   Durbin-Watson:                   2.614
+Prob(Omnibus):                  0.150   Jarque-Bera (JB):                2.957
+Skew:                           0.390   Prob(JB):                        0.228
+Kurtosis:                       3.637   Cond. No.                         215.
+==============================================================================
+
+Notes:
+[1] Standard Errors assume that the covariance matrix of the errors is correctly specified.
