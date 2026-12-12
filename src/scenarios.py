@@ -42,6 +42,10 @@ class ScenarioConfig:
     # Daily staffing cost proxy (USD/day) for decision & risk analysis
     daily_staffing_cost: float = 0.0
 
+    def total_doctor_hours(self) -> float:
+        """Return total scheduled physician hours per clinic day across doctor shifts."""
+        return sum(cal.daily_shift_minutes() for cal in self.doctor_shifts) / 60.0
+
 
 def build_scenarios() -> Dict[str, ScenarioConfig]:
     """Return ordered dictionary of all 7 experimental scenarios."""
@@ -156,3 +160,13 @@ def build_scenarios() -> Dict[str, ScenarioConfig]:
         ),
     ]
     return {s.code: s for s in scenarios}
+
+
+def get_scenario(code: str) -> ScenarioConfig:
+    """Look up a scenario configuration by code (e.g., 'S0'..'S6'), raising KeyError if unknown."""
+    scenarios = build_scenarios()
+    normalized = code.strip().upper()
+    if normalized not in scenarios:
+        valid = ", ".join(scenarios.keys())
+        raise KeyError(f"Unknown scenario code '{code}'. Valid options: {valid}")
+    return scenarios[normalized]
