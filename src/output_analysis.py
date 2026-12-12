@@ -38,6 +38,8 @@ def ci_95(values: List[float] | np.ndarray) -> Tuple[float, float, float, float]
 
 def required_replications(values: List[float] | np.ndarray, target_rel_precision: float = 0.05) -> int:
     """Estimate replications needed so 95% CI half-width <= target_rel_precision * mean."""
+    if target_rel_precision <= 0:
+        raise ValueError(f"target_rel_precision must be > 0, got {target_rel_precision}")
     arr = np.asarray(values, dtype=float)
     n0 = len(arr)
     mean = float(np.mean(arr))
@@ -81,7 +83,7 @@ def run_warmup_study(
         for ent in model.completed_op:
             day = int(ent.arrival_time // MINUTES_PER_DAY)
             if 0 <= day < n_days:
-                daily_waits[day].append(sum(ent.wait_times.values()))
+                daily_waits[day].append(ent.total_wait_time())
 
     rows = []
     for d in range(n_days):
@@ -268,6 +270,13 @@ def summarize_scenarios(rep_df: pd.DataFrame, scenarios: Dict[str, ScenarioConfi
     return pd.DataFrame(rows)
 
 
+def best_scenario_by_wait(summary_df: pd.DataFrame) -> pd.Series:
+    """Return the scenario summary row with the lowest mean outpatient wait time."""
+    if summary_df.empty:
+        raise ValueError("Cannot select best scenario from an empty summary DataFrame.")
+    return summary_df.loc[summary_df["mean_wait_min"].idxmin()]
+
+
 def service_kpi_table(rep_df: pd.DataFrame, scenarios: Dict[str, ScenarioConfig]) -> pd.DataFrame:
     """Detailed per-service KPI table (wait, processing time, visits) with 95% CIs."""
     services = ["registration", "doctor", "express_nurse", "xray_scan", "billing", "pharm_billing", "pharmacy", "dressing"]
@@ -298,6 +307,8 @@ def fit_response_surface(rep_df: pd.DataFrame) -> Dict[str, object]:
     (doctor hours, express lane, direct dressing, sep billing, quiet xray, cost)
     to mean outpatient waiting time across all simulated replications.
     """
+    if rep_df.empty or rep_df["scenario"].nunique() < 2:
+        raise ValueError("Response-surface regression requires replication data for at least 2 scenarios.")
     # Map scenario features onto replication dataframe
     feature_map = {
         "S0": (17.0, 0, 0, 0, 0),
