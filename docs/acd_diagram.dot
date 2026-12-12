@@ -1,0 +1,85 @@
+digraph HospitalOutpatientACD {
+    rankdir=LR;
+    node [fontname="Helvetica", fontsize=10];
+    edge [fontname="Helvetica", fontsize=9];
+
+    // Dead States (Queues & Resource Pools) as circles/ellipses
+    node [shape=circle, style=filled, fillcolor="#EBF5FB", color="#2874A6"];
+    Q_EXT_OP [label="Outside\n(OP World)"];
+    Q_EXT_IP [label="Inpatient\nWard"];
+    Q_REG [label="q_reg\n(Check-in)"];
+    Q_DOC [label="q_doctor"];
+    Q_EXP [label="q_express\n(S6 Fast-Track)"];
+    Q_XRAY_OP [label="q_xray_op"];
+    Q_XRAY_IP [label="q_xray_ip\n(Held if OP>1 in S3/S6)"];
+    Q_BILL [label="q_billing"];
+    Q_PBILL [label="q_pharm_bill\n(S2)"];
+    Q_PHARM [label="q_pharmacy"];
+    Q_DRESS [label="q_dressing"];
+
+    // Resident Resource Pools with Shift Calendars (double circle)
+    node [shape=doublecircle, style=filled, fillcolor="#FEF9E7", color="#B7950B"];
+    R_REG [label="Reg Clerk\n(08-17)"];
+    R_DOC [label="Doctors\n(Shift Cal)"];
+    R_EXP [label="Express Nurse\n(S6: 08:30-15:30)"];
+    R_XRAY [label="X-Ray Tech\n(08-17)"];
+    R_BILL [label="Billing Clerk\n(08-17)"];
+    R_PBILL [label="Pharm Bill\n(S2: 08-17)"];
+    R_PHARM [label="Pharmacist\n(08-17:30)"];
+    R_DRESS [label="Dressing Nurse\n(08-17)"];
+
+    // Active States (Activities) as rectangles
+    node [shape=box, style="rounded,filled", fillcolor="#FDEDEC", color="#B03A2E"];
+    A_REG [label="Act_Registration"];
+    A_DOC [label="Act_Doctor_Consult"];
+    A_EXP [label="Act_Express_Consult\n(S6)"];
+    A_XRAY_OP [label="Act_XRay_OP"];
+    A_XRAY_IP [label="Act_XRay_IP"];
+    A_BILL [label="Act_Billing"];
+    A_PBILL [label="Act_Pharm_Billing\n(S2)"];
+    A_PHARM [label="Act_Pharmacy"];
+    A_DRESS [label="Act_Dressing"];
+
+    // Transient OP Entity Cycle
+    Q_EXT_OP -> Q_REG [label="NHPP Arrival"];
+    Q_REG -> A_REG;
+    A_REG -> Q_DOC [label="Standard"];
+    A_REG -> Q_EXP [label="Fast-Track (S6)", style=dashed];
+    Q_DOC -> A_DOC;
+    Q_EXP -> A_EXP;
+    A_DOC -> Q_XRAY_OP [label="p=0.34"];
+    A_DOC -> Q_BILL [label="p=0.66"];
+    A_EXP -> Q_BILL;
+    Q_XRAY_OP -> A_XRAY_OP;
+    A_XRAY_OP -> Q_BILL;
+    Q_BILL -> A_BILL;
+    A_BILL -> Q_PBILL [label="S2 + Rx", style=dashed];
+    A_BILL -> Q_PHARM [label="Rx"];
+    A_BILL -> Q_DRESS [label="S1/S6 Direct", style=dashed];
+    A_BILL -> Q_EXT_OP [label="Exit"];
+    Q_PBILL -> A_PBILL;
+    A_PBILL -> Q_PHARM;
+    Q_PHARM -> A_PHARM;
+    A_PHARM -> Q_DRESS [label="Needs Dress"];
+    A_PHARM -> Q_EXT_OP [label="Exit"];
+    Q_DRESS -> A_DRESS;
+    A_DRESS -> Q_PHARM [label="S1/S6 + Rx", style=dashed];
+    A_DRESS -> Q_EXT_OP [label="Exit"];
+
+    // Transient IP Entity Cycle
+    Q_EXT_IP -> Q_XRAY_IP [label="IP Arrival"];
+    Q_XRAY_IP -> A_XRAY_IP [label="Guard (S3/S6)"];
+    A_XRAY_IP -> Q_EXT_IP [label="Return Ward"];
+
+    // Resource Cycles (Resident Entities)
+    edge [color="#B7950B", style=dotted, dir=both];
+    R_REG -> A_REG;
+    R_DOC -> A_DOC;
+    R_EXP -> A_EXP;
+    R_XRAY -> A_XRAY_OP;
+    R_XRAY -> A_XRAY_IP;
+    R_BILL -> A_BILL;
+    R_PBILL -> A_PBILL;
+    R_PHARM -> A_PHARM;
+    R_DRESS -> A_DRESS;
+}
