@@ -26,6 +26,14 @@ plt.rcParams.update({
 })
 
 
+def _save_figure(fig: plt.Figure, output_path: Path) -> None:
+    """Apply tight layout, ensure parent folder exists, save figure, and close it."""
+    fig.tight_layout()
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(output_path)
+    plt.close(fig)
+
+
 def plot_acd_diagram(output_path: Path) -> None:
     """Plot clean Activity Cycle Diagram (ACD) with Dead States, Active States, and Shift Pools."""
     fig, ax = plt.subplots(figsize=(14, 7.5))
@@ -132,10 +140,7 @@ def plot_acd_diagram(output_path: Path) -> None:
             "Rectangles = Active States (Activities)  |  Dashed = Scenario Variants (S1, S2, S3, S6)",
             ha="center", fontsize=8.8, color="#34495E",
             bbox=dict(boxstyle="round,pad=0.3", fc="#F8F9F9", ec="#D5D8DC"))
-    fig.tight_layout()
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(output_path)
-    plt.close(fig)
+    _save_figure(fig, output_path)
 
 
 def plot_input_fitting(raw_df: pd.DataFrame, fitted: Dict[str, FitResult], output_path: Path) -> None:
@@ -162,9 +167,7 @@ def plot_input_fitting(raw_df: pd.DataFrame, fitted: Dict[str, FitResult], outpu
         ax.set_ylabel("Density")
         ax.legend(fontsize=8)
     fig.suptitle("Chapter 3 Input Modeling: Empirical Histograms vs. Fitted Distributions", fontsize=13, fontweight="bold")
-    fig.tight_layout()
-    fig.savefig(output_path)
-    plt.close(fig)
+    _save_figure(fig, output_path)
 
 
 def plot_arrival_and_shifts(op_rates: Dict[int, float], ip_rates: Dict[int, float], output_path: Path) -> None:
@@ -198,9 +201,7 @@ def plot_arrival_and_shifts(op_rates: Dict[int, float], ip_rates: Dict[int, floa
     lines2, labels2 = ax2.get_legend_handles_labels()
     ax1.legend(lines1 + lines2, labels1 + labels2, loc="upper right", fontsize=8.5, ncol=2)
     ax1.set_title("Time-Varying Clinic Arrival Profile vs. Doctor Shift Calendars")
-    fig.tight_layout()
-    fig.savefig(output_path)
-    plt.close(fig)
+    _save_figure(fig, output_path)
 
 
 def plot_warmup_curve(warmup_df: pd.DataFrame, warmup_days: int, output_path: Path) -> None:
@@ -213,9 +214,7 @@ def plot_warmup_curve(warmup_df: pd.DataFrame, warmup_days: int, output_path: Pa
     ax.set_ylabel("Mean Outpatient Wait Time (min)")
     ax.set_title("Chapter 8 Warm-up Detection (Welch Daily Moving Average)")
     ax.legend()
-    fig.tight_layout()
-    fig.savefig(output_path)
-    plt.close(fig)
+    _save_figure(fig, output_path)
 
 
 def plot_validation(val_df: pd.DataFrame, output_path: Path) -> None:
@@ -241,9 +240,7 @@ def plot_validation(val_df: pd.DataFrame, output_path: Path) -> None:
     ax2.set_title("Relative Validation Error (%)")
     ax2.legend()
 
-    fig.tight_layout()
-    fig.savefig(output_path)
-    plt.close(fig)
+    _save_figure(fig, output_path)
 
 
 def plot_scenario_waits(summary_df: pd.DataFrame, output_path: Path) -> None:
@@ -272,9 +269,7 @@ def plot_scenario_waits(summary_df: pd.DataFrame, output_path: Path) -> None:
     ax2.set_title("Bottleneck Wait-Time Decomposition by Station")
     ax2.legend(fontsize=8.5)
 
-    fig.tight_layout()
-    fig.savefig(output_path)
-    plt.close(fig)
+    _save_figure(fig, output_path)
 
 
 def plot_utilization_heatmap(rep_df: pd.DataFrame, output_path: Path) -> None:
@@ -300,9 +295,7 @@ def plot_utilization_heatmap(rep_df: pd.DataFrame, output_path: Path) -> None:
     cbar = fig.colorbar(im, ax=ax)
     cbar.set_label("Shift-Aware Utilization (%)")
     ax.set_title("Resource Utilization Across Scenarios (Shift-Adjusted On-Shift Hours)")
-    fig.tight_layout()
-    fig.savefig(output_path)
-    plt.close(fig)
+    _save_figure(fig, output_path)
 
 
 def plot_timeseries_and_pareto(
@@ -341,6 +334,4 @@ def plot_timeseries_and_pareto(
     ax2.set_ylabel("Mean Outpatient Wait Time (min)")
     ax2.set_title("Decision Trade-Off: Staffing Cost vs. Patient Wait")
 
-    fig.tight_layout()
-    fig.savefig(output_path)
-    plt.close(fig)
+    _save_figure(fig, output_path)
