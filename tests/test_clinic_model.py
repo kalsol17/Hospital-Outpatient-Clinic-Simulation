@@ -1,8 +1,10 @@
 """Verification and scenario behavior tests for the Hospital Outpatient Clinic ACD model."""
 
-from src.clinic_model import OutpatientClinicACD
+import pytest
+
+from src.clinic_model import OutpatientClinicACD, PatientEntity
 from src.input_modeling import FitResult
-from src.scenarios import build_scenarios
+from src.scenarios import build_scenarios, get_scenario
 
 
 def _dummy_fitted():
@@ -34,3 +36,32 @@ def test_all_seven_scenarios_run_and_conserve_entities():
             assert res["visits_per_service"]["express_nurse"] > 0
         if code == "S2":
             assert res["visits_per_service"]["pharm_billing"] > 0
+
+
+def test_scenario_lookup_doctor_hours_and_entity_helpers():
+    s0 = get_scenario("s0")
+    assert s0.code == "S0"
+    assert abs(s0.total_doctor_hours() - 17.0) < 1e-9
+    assert abs(get_scenario("S5").total_doctor_hours() - 12.0) < 1e-9
+
+    with pytest.raises(KeyError):
+        get_scenario("S99")
+
+    ent = PatientEntity(
+        patient_id=1,
+        patient_type="OP",
+        arrival_time=480.0,
+        wait_times={"registration": 1.5, "doctor": 8.0},
+        service_times={"registration": 4.0, "doctor": 10.5},
+    )
+    assert abs(ent.total_wait_time() - 9.5) < 1e-9
+    assert abs(ent.total_service_time() - 14.5) < 1e-9
+
+
+def test_model_rejects_invalid_sampling_mode_or_days():
+    fitted = _dummy_fitted()
+    s0 = get_scenario("S0")
+    with pytest.raises(ValueError):
+        OutpatientClinicACD(s0, fitted, {8: 2.0}, {8: 1.0}, sim_days=0, warmup_days=0)
+    with pytest.raises(ValueError):
+        OutpatientClinicACD(s0, fitted, {8: 2.0}, {8: 1.0}, sim_days=10, warmup_days=2, sampling_mode="invalid")
