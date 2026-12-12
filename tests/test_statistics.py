@@ -13,9 +13,11 @@ from src.input_modeling import (
     generate_observational_dataset,
     load_and_validate_input_csv,
     sample_fitted_variate,
+    validate_arrival_rates,
 )
-from src.output_analysis import ci_95, required_replications
+from src.output_analysis import best_scenario_by_wait, ci_95, required_replications
 from src.pipeline import execute_simulation_pipeline
+from src.validation import format_verification_summary
 from scipy import stats
 
 
@@ -147,3 +149,27 @@ def test_ci95_and_replications_formula():
     assert rel == hw / mean
     n_req = required_replications(vals, target_rel_precision=0.05)
     assert n_req >= 2
+    with pytest.raises(ValueError):
+        required_replications(vals, target_rel_precision=0.0)
+
+
+def test_arrival_rate_validation_summary_and_best_scenario_helpers():
+    cleaned = validate_arrival_rates({8: 5, 9: 8.5})
+    assert cleaned == {8: 5.0, 9: 8.5}
+    with pytest.raises(ValueError):
+        validate_arrival_rates({25: 1.0})
+    with pytest.raises(ValueError):
+        validate_arrival_rates({8: -0.5})
+
+    fit = FitResult("doctor", "weibull_min", (1.85, 0.0, 12.8), 0.02, 0.75, 2.0, 0.6, 0.3, 120.4, 50, 11.4, 6.2)
+    assert "doctor: weibull_min" in fit.summary_line()
+
+    summary_df = pd.DataFrame([
+        {"scenario": "S0", "mean_wait_min": 134.1},
+        {"scenario": "S2", "mean_wait_min": 107.2},
+    ])
+    best = best_scenario_by_wait(summary_df)
+    assert best["scenario"] == "S2"
+
+    ver_df = pd.DataFrame([{"check": "Conservation", "observed": "ok", "passed": True}])
+    assert "[PASS] Conservation: ok" in format_verification_summary(ver_df)
