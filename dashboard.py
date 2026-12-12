@@ -17,6 +17,7 @@ from src.input_modeling import (
     estimate_routing_probs,
     load_and_validate_input_csv,
 )
+from src.output_analysis import best_scenario_by_wait
 from src.pipeline import execute_simulation_pipeline
 from src.scenarios import build_scenarios
 
@@ -156,7 +157,7 @@ tab_overview, tab_acd, tab_val, tab_anim, tab_data = st.tabs([
 
 with tab_overview:
     st.subheader("Executive Decision Matrix (95% CIs, CRN Paired t-Tests)")
-    best_row = summary_df.loc[summary_df["mean_wait_min"].idxmin()]
+    best_row = best_scenario_by_wait(summary_df)
     s0_matches = summary_df[summary_df["scenario"] == "S0"]
     s0_row = s0_matches.iloc[0] if not s0_matches.empty else summary_df.iloc[0]
 
@@ -194,7 +195,10 @@ with tab_acd:
 
     sel_code = st.selectbox("Inspect Scenario Definition", list(scenarios.keys()), format_func=lambda k: scenarios[k].name)
     sc = scenarios[sel_code]
-    st.info(f"**Source:** {sc.source_tag}\n\n{sc.description}")
+    st.info(
+        f"**Source:** {sc.source_tag} | **Scheduled Doctor Hours:** {sc.total_doctor_hours():.1f} hrs/day | "
+        f"**Daily Cost Proxy:** ${sc.daily_staffing_cost:,.1f}/day\n\n{sc.description}"
+    )
 
 with tab_val:
     st.subheader("Chapter 3 Input Modeling & Empirical Validation")
@@ -249,4 +253,11 @@ with tab_data:
     st.subheader("Per-Service KPIs (Wait Time, Processing Time, Visits)")
     avail_svc_scenarios = list(svc_df["scenario"].unique())
     sc_filter = st.multiselect("Filter Scenarios", avail_svc_scenarios, default=avail_svc_scenarios)
-    st.dataframe(svc_df[svc_df["scenario"].isin(sc_filter)].round(3), use_container_width=True)
+    filtered_svc_df = svc_df[svc_df["scenario"].isin(sc_filter)]
+    st.dataframe(filtered_svc_df.round(3), use_container_width=True)
+    st.download_button(
+        "⬇ Download Filtered Service KPIs CSV",
+        data=filtered_svc_df.to_csv(index=False).encode("utf-8"),
+        file_name="service_kpis_filtered.csv",
+        mime="text/csv",
+    )
