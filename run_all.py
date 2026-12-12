@@ -37,7 +37,20 @@ def main() -> None:
         default="fitted",
         help="Service-time generator: 'fitted' (Ch. 3 best distribution) or 'empirical' (bootstrap from input CSV).",
     )
+    parser.add_argument(
+        "--scenarios",
+        nargs="+",
+        default=None,
+        help="Optional scenario codes to run (e.g. --scenarios S0 S2 S6; S0 is always included).",
+    )
     args = parser.parse_args()
+
+    if args.reps < 1:
+        parser.error("--reps must be >= 1")
+    if args.days < 1:
+        parser.error("--days must be >= 1")
+    if not (0 <= args.warmup < args.days):
+        parser.error("--warmup must satisfy 0 <= warmup < days")
 
     t0 = time.perf_counter()
     root = Path(__file__).resolve().parent
@@ -60,6 +73,7 @@ def main() -> None:
         n_replications=args.reps,
         sim_days=args.days,
         warmup_days=args.warmup,
+        scenario_codes=args.scenarios,
         sampling_mode=args.sampling_mode,
         progress_cb=_cli_progress,
     )
