@@ -49,6 +49,11 @@ def main() -> None:
         default=None,
         help="Optional scenario codes to run (e.g. --scenarios S0 S2 S6; S0 is always included).",
     )
+    parser.add_argument(
+        "--no-progress",
+        action="store_true",
+        help="Suppress progress bar output (useful for logging).",
+    )
     args = parser.parse_args()
 
     # --- VALIDATION GUARDS ---
@@ -76,7 +81,8 @@ def main() -> None:
         raw_df = generate_observational_dataset(default_csv, n_days=14, seed=args.seed)
 
     def _cli_progress(msg: str, frac: float) -> None:
-        print(f"  [{int(frac * 100):3d}%] {msg}")
+        if not args.no_progress:
+            print(f"  [{int(frac * 100):3d}%] {msg}")
 
     results = execute_simulation_pipeline(
         raw_df=raw_df,
