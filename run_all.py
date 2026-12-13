@@ -51,8 +51,11 @@ def main() -> None:
     )
     args = parser.parse_args()
 
+    # --- VALIDATION GUARDS ---
     if args.reps < 1:
         parser.error("--reps must be >= 1")
+    if args.reps > 1000:
+        parser.error("--reps must be <= 1000 to prevent excessive runtimes")
     if args.days < 1:
         parser.error("--days must be >= 1")
     if not (0 <= args.warmup < args.days):
