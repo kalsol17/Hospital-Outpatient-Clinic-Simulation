@@ -5,7 +5,7 @@
 
 ---
 
-## 1. Quickstart (Windows PowerShell / Terminal)
+## 1. Quickstart (Windows PowerShell / Terminal).
 
 Run all commands from the project root (`c:\Users\Kaleab\Desktop\simulation pr`):
 
@@ -192,5 +192,5 @@ The Streamlit web application lets you **upload and simulate your own input CSV 
 ---
 
 ## 6. Ethics & Integrity
-* **Zero Personal Data:** No private or personal patient records are used (`data/LICENSES.md`).
+* **Zero Personal Data:** No private or personal patient records are used.
 * **Clean-Room Implementation:** Built completely from scratch as a Three-Phase ACD in Python; `hxri/hospital_simulation` is cited strictly as the conceptual/scenario reference.
