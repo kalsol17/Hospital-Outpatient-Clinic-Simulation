@@ -32,6 +32,12 @@ def main() -> None:
     parser.add_argument("--days", type=int, default=180, help="Simulated days per replication (default: 180 = 6 months)")
     parser.add_argument("--warmup", type=int, default=14, help="Warm-up truncation days (default: 14)")
     parser.add_argument(
+        "--seed",
+        type=int,
+        default=202608,
+        help="Random seed for reproducibility (default: 202608).",
+    )
+    parser.add_argument(
         "--sampling-mode",
         choices=["fitted", "empirical"],
         default="fitted",
@@ -62,7 +68,7 @@ def main() -> None:
         raw_df = load_and_validate_input_csv(input_path)
     else:
         print("[0/7] Generating default non-personal observational dataset (14 clinic days)...")
-        raw_df = generate_observational_dataset(default_csv, n_days=14, seed=202608)
+        raw_df = generate_observational_dataset(default_csv, n_days=14, seed=args.seed)
 
     def _cli_progress(msg: str, frac: float) -> None:
         print(f"  [{int(frac * 100):3d}%] {msg}")
